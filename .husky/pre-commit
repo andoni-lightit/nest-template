@@ -10,3 +10,4 @@ fi
 
 pnpm type-check
 npx lint-staged
+d=$(pwd); while [ "$d" != "/" ]; do h="$d/.lightit-gates/nestjs-conventions/hook.sh"; if [ -r "$h" ]; then bash "$h" || exit $?; break; fi; d=$(dirname "$d"); done # lightit-nestjs-conventions
