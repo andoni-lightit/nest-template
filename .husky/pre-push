@@ -1,0 +1,68 @@
+#!/bin/sh
+
+echo "Running pre-push checks..."
+
+BRANCH=$(git symbolic-ref --short HEAD)
+
+BRANCH_REGEX="^(master|main|develop|staging|demo|(feature|test|(bug|hot)fix)(/[a-zA-Z0-9]+([-_][a-zA-Z0-9]+)*){1,2}|release/[0-9]+(\.[0-9]+)*(-(alpha|beta|rc)[0-9]*)?)$"
+
+if ! echo "$BRANCH" | grep -qE "$BRANCH_REGEX"; then
+  echo "Branch name '$BRANCH' does not match the required naming convention!"
+  echo "Valid formats:"
+  echo "  - main, master, develop, staging, demo"
+  echo "  - feature/description or feature/CU-123/description"
+  echo "  - bugfix/description or hotfix/description"
+  echo "  - test/description"
+  echo "  - release/1.0.0 or release/1.0.0-alpha1"
+  exit 1
+fi
+
+echo "Branch naming is valid"
+
+echo "Checking if pnpm-lock.yaml is in sync..."
+if [ -f "package.json" ] && [ -f "pnpm-lock.yaml" ]; then
+  if git diff --cached --name-only | grep -q "package.json"; then
+    if ! git diff --cached --name-only | grep -q "pnpm-lock.yaml"; then
+      echo "package.json has been modified but pnpm-lock.yaml hasn't been staged."
+      echo "   Please run 'pnpm install' to update the lock file."
+      exit 1
+    fi
+  fi
+fi
+
+echo "Lock file is in sync"
+
+echo "Running type check..."
+pnpm type-check || {
+  echo "Type check failed!"
+  exit 1
+}
+
+echo "Type check passed"
+
+echo "Running linter..."
+pnpm lint || {
+  echo "Linting failed!"
+  exit 1
+}
+
+echo "Linting passed"
+
+echo "Checking code formatting..."
+pnpm format || {
+  echo "Formatting check failed!"
+  exit 1
+}
+
+echo "Formatting passed"
+
+echo "Running tests..."
+pnpm test || {
+  echo "Tests failed!"
+  exit 1
+}
+
+echo "All tests passed"
+
+echo "All pre-push checks passed! Ready to push."
+

@@ -1,0 +1,30 @@
+feature:
+  - head-branch: ["^feature", "feature"]
+
+bugfix:
+  - head-branch: ["^bugfix", "bugfix"]
+
+hotfix:
+  - head-branch: ["^hotfix", "hotfix"]
+
+release:
+  - base-branch: "main"
+
+have testing:
+  - changed-files:
+      - any-glob-to-any-file: test/**
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ["package.**", "package-lock.**", "yarn.lock", "pnpm-lock.**"]
+
+change env:
+  - changed-files:
+      - any-glob-to-any-file: ".env.**"
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ["README.**", "docs/**"]
+
+refactor:
+  - head-branch: ["^refactor", "refactor"]

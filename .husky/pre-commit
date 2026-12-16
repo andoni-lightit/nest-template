@@ -1,0 +1,12 @@
+BRANCH=$(git symbolic-ref --short HEAD)
+
+PROTECTED_BRANCHES="^(main|master|develop)$"
+
+if echo "$BRANCH" | grep -qE "$PROTECTED_BRANCHES"; then
+  echo "Direct commits to $BRANCH are not allowed!"
+  echo "Please create a feature branch and submit a pull request."
+  exit 1
+fi
+
+pnpm type-check
+npx lint-staged

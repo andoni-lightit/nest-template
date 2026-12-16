@@ -1,0 +1,114 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: ./apps/api/Dockerfile
+    working_dir: /usr/src/app
+    # I added all of these, because I wasn't able to exclude node-modules otherwise
+    volumes:
+      - ./apps:/usr/src/app/apps
+      - ./common:/usr/src/app/common
+      - ./config:/usr/src/app/config
+      - ./migrations:/usr/src/app/migrations
+      - ./test:/usr/src/app/test
+      - ./tsconfig.build.json:/usr/src/app/tsconfig.build.json
+      - ./tsconfig.json:/usr/src/app/tsconfig.json
+      - ./package.json:/usr/src/app/package.json
+      - ./eslint.config.mjs:/usr/src/app/eslint.config.mjs
+      - ./nest-cli.json:/usr/src/app/nest-cli.json
+    ports:
+      - "3000:3000"
+    networks:
+      - nest
+    env_file:
+      - .env
+    depends_on:
+      - pgsql
+      - redis
+
+  cron-scheduler:
+    build:
+      context: .
+      dockerfile: ./apps/cron-scheduler/Dockerfile
+    working_dir: /usr/src/app
+    volumes:
+      - ./apps:/usr/src/app/apps
+      - ./common:/usr/src/app/common
+      - ./config:/usr/src/app/config
+      - ./migrations:/usr/src/app/migrations
+      - ./test:/usr/src/app/test
+      - ./tsconfig.build.json:/usr/src/app/tsconfig.build.json
+      - ./tsconfig.json:/usr/src/app/tsconfig.json
+      - ./package.json:/usr/src/app/package.json
+      - ./eslint.config.mjs:/usr/src/app/eslint.config.mjs
+      - ./nest-cli.json:/usr/src/app/nest-cli.json
+    networks:
+      - nest
+    env_file:
+      - .env
+    depends_on:
+      - pgsql
+      - redis
+  queue-worker:
+    build:
+      context: .
+      dockerfile: ./apps/queue-worker/Dockerfile
+    working_dir: /usr/src/app
+    volumes:
+      - ./apps:/usr/src/app/apps
+      - ./common:/usr/src/app/common
+      - ./config:/usr/src/app/config
+      - ./migrations:/usr/src/app/migrations
+      - ./test:/usr/src/app/test
+      - ./tsconfig.build.json:/usr/src/app/tsconfig.build.json
+      - ./tsconfig.json:/usr/src/app/tsconfig.json
+      - ./package.json:/usr/src/app/package.json
+      - ./eslint.config.mjs:/usr/src/app/eslint.config.mjs
+      - ./nest-cli.json:/usr/src/app/nest-cli.json
+    networks:
+      - nest
+    env_file:
+      - .env
+    depends_on:
+      - pgsql
+      - redis
+  pgsql:
+    image: 'postgres:17.2'
+    ports:
+      - '${FORWARD_DB_PORT:-5432}:5432'
+    environment:
+      PGPASSWORD: '${DB_PASSWORD:-secret}'
+      POSTGRES_DB: '${DB_DATABASE}'
+      POSTGRES_USER: '${DB_USERNAME}'
+      POSTGRES_PASSWORD: '${DB_PASSWORD:-secret}'
+    volumes:
+      - nest-pgsql:/var/lib/postgresql/data
+    networks:
+      - nest
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-q", "-d", "${DB_DATABASE}", "-U", "${DB_USERNAME}" ]
+      retries: 3
+      timeout: 5s
+  redis:
+        image: 'redis:alpine'
+        ports:
+            - '${FORWARD_REDIS_PORT:-6379}:6379'
+        volumes:
+            - 'nest-redis:/data'
+        networks:
+            - nest
+        healthcheck:
+            test:
+                - CMD
+                - redis-cli
+                - ping
+            retries: 3
+            timeout: 5s  
+networks:
+    nest:
+        driver: bridge
+volumes:
+    nest-pgsql:
+        driver: local
+    nest-redis:
+        driver: local
