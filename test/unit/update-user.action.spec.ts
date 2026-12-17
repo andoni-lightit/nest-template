@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { UpdateUserAction } from '@common/domains/users/actions/update-user.action';
 import { User } from '@common/domains/users/domain/user.entity';
 import { UpdateUserDto } from '@common/domains/users/dto/request/update-user.dto';
+import { ModelNotFoundException } from '@common/exceptions/http/model-not-found.exception';
 import { appConfig } from '@config/app.config';
 
 jest.mock('@common/domains/users/domain/user.entity');
@@ -42,7 +43,7 @@ describe('UpdateUserAction', () => {
 
     saveSpy = jest.spyOn(mockUser, 'save').mockResolvedValue(mockUser);
 
-    await action.execute(mockUser, updateUserDto);
+    await action.execute(mockUser, updateUserDto, mockUser.id);
 
     expect(mockUser.password).toMatch(/^\$2[aby]\$\d{2}\$.+/);
     expect(mockUser.password).not.toBe('newpassword123');
@@ -56,7 +57,7 @@ describe('UpdateUserAction', () => {
 
     saveSpy = jest.spyOn(mockUser, 'save').mockResolvedValue(mockUser);
 
-    await action.execute(mockUser, updateUserDto);
+    await action.execute(mockUser, updateUserDto, mockUser.id);
 
     expect(mockUser.password).toBe('existinghash');
     expect(mockUser.name).toBe('updatedname');
@@ -71,7 +72,7 @@ describe('UpdateUserAction', () => {
 
     saveSpy = jest.spyOn(mockUser, 'save').mockResolvedValue(mockUser);
 
-    const result = await action.execute(mockUser, updateUserDto);
+    const result = await action.execute(mockUser, updateUserDto, mockUser.id);
 
     expect(result).toMatchObject({
       id: 1,
@@ -79,5 +80,16 @@ describe('UpdateUserAction', () => {
       email: 'newemail@example.com',
     });
     expect(saveSpy).toHaveBeenCalled();
+  });
+
+  it("should reject another user's account without saving it", async () => {
+    saveSpy = jest.spyOn(mockUser, 'save').mockResolvedValue(mockUser);
+
+    await expect(
+      action.execute(mockUser, { name: 'newname' }, 2),
+    ).rejects.toThrow(new ModelNotFoundException('User not found'));
+
+    expect(mockUser.name).toBe('testuser');
+    expect(saveSpy).not.toHaveBeenCalled();
   });
 });
