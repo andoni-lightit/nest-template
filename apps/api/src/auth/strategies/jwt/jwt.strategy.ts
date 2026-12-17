@@ -1,18 +1,15 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppConfigType } from '@/config/app.config';
+import { User } from '@common/domains/users/domain/user.entity';
 
 export type JwtPayload = {
   sub: number;
-  username: string;
+  name: string;
+  email: string;
 };
-
-export class PublicUser {
-  id: number;
-  username: string;
-}
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -24,7 +21,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: JwtPayload): PublicUser {
-    return { id: payload.sub, username: payload.username };
+  async validate(payload: JwtPayload): Promise<User> {
+    const user = await User.findOne({ where: { id: payload.sub } });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+    return user;
   }
 }
